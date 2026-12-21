@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WSN Zigbee Mesh — Giám sát Nhiệt độ Đa chặng</title>
+  <link rel="stylesheet" href="/css/app.css" />
+</head>
+<body>
+  <!-- Màn hình đăng nhập -->
+  <div id="login-overlay" class="login-overlay hidden">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="5" r="2.5"></circle>
+            <circle cx="6" cy="13" r="2.5"></circle>
+            <circle cx="18" cy="13" r="2.5"></circle>
+            <circle cx="4" cy="20" r="2"></circle>
+            <circle cx="12" cy="20" r="2"></circle>
+            <circle cx="20" cy="20" r="2"></circle>
+            <path d="M10.5 7L7.2 11M13.5 7L16.8 11M5.5 15.3L4.5 18M7.5 15L11 18.3M18.5 15.3L19.5 18M16.5 15L13 18.3"></path>
+          </svg>
+        </div>
+        <div>
+          <h1>WSN Zigbee Temperature Mesh</h1>
+          <p>Hệ thống Giám sát Nhiệt độ Đa chặng — ESP32-C6 &amp; ESP32-H2</p>
+        </div>
+      </div>
+
+      <form id="login-form" class="login-form" autocomplete="on">
+        <div class="form-group">
+          <label for="login-username">Tài khoản</label>
+          <input id="login-username" name="username" type="text" required placeholder="admin hoặc viewer" value="admin" />
+        </div>
+        <div class="form-group">
+          <label for="login-password">Mật khẩu</label>
+          <input id="login-password" name="password" type="password" required placeholder="Nhập mật khẩu..." value="admin123" />
+        </div>
+        <div id="login-error" class="form-error hidden"></div>
+        <button type="submit" id="login-submit" class="btn btn-primary btn-block">Đăng nhập Hệ thống</button>
+      </form>
+
+      <div class="login-hint">
+        <span>Phân quyền: <strong>admin</strong> (toàn quyền cấu hình &amp; điều khiển) · <strong>viewer</strong> (chỉ giám sát &amp; xuất báo cáo)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Khung ứng dụng chính -->
+  <div id="app-shell" class="app-shell hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <a href="#/overview" class="brand-link">
+          <span class="brand-badge">ZB</span>
+          <div>
+            <div class="brand-title">WSN Zigbee Mesh Dashboard</div>
+            <div class="brand-sub">ESP32-C6 Coordinator ⇄ 5× ESP32-H2 Multi-hop</div>
+          </div>
+        </a>
+      </div>
+
+      <div class="topbar-right">
+        <div id="lazy-status" class="pill pill-muted" title="Các module đã nạp theo cơ chế Lazy Loading">
+          Lazy: 1 module
+        </div>
+        <a href="#/alerts" id="header-alert-badge" class="pill pill-ok" title="Số cảnh báo đang mở">
+          0 Cảnh báo
+        </a>
+        <div id="ws-badge" class="pill pill-warn" title="Trạng thái kết nối WebSocket /ws/live">
+          <span class="dot"></span>
+          <span id="ws-text">WS Đang kết nối</span>
+        </div>
+        <button id="theme-toggle" class="btn btn-ghost btn-sm" type="button" title="Chuyển giao diện Sáng / Tối">
+          Giao diện Sáng
+        </button>
+        <div class="user-box">
+          <span id="user-label" class="user-name">admin</span>
+          <span id="role-badge" class="role-badge role-admin">ADMIN</span>
+          <button id="logout-btn" class="btn btn-ghost btn-sm" type="button">Đăng xuất</button>
+        </div>
+      </div>
+    </header>
+
+    <nav class="tabbar" aria-label="Điều hướng chính">
+      <a href="#/overview" data-tab="overview" class="tab-link active">Tổng quan 5 Node</a>
+      <a href="#/node/1" data-tab="node_detail" class="tab-link">Chi tiết Node &amp; Pin</a>
+      <a href="#/topology" data-tab="topology" class="tab-link">Sơ đồ Topology Đa chặng</a>
+      <a href="#/alerts" data-tab="alerts" class="tab-link">Cảnh báo &amp; Sự kiện</a>
+      <a href="#/network" data-tab="network" class="tab-link">Chất lượng Mạng (PDR/RTT)</a>
+      <a href="#/admin" data-tab="admin" class="tab-link" id="nav-admin-tab">Quản trị Từ xa</a>
+    </nav>
+
+    <main id="view-root" class="view-root">
+      <div class="loading-box">Đang khởi tạo ứng dụng...</div>
+    </main>
+  </div>
+
+  <!-- Khay thông báo nhanh (Toast) -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

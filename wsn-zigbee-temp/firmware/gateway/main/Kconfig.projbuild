@@ -1,0 +1,55 @@
+menu "WSN Zigbee-WiFi Gateway Configuration (EE4552)"
+
+    config WSN_GW_ID
+        string "Gateway Identifier"
+        default "GW-C6-01"
+
+    config WSN_WIFI_SSID
+        string "Wi-Fi SSID (2.4 GHz)"
+        default "HUST_WSN_LAB"
+        help
+            2.4 GHz Wi-Fi Access Point SSID connecting the ESP32-C6 Gateway to the FastAPI server.
+
+    config WSN_WIFI_PASSWORD
+        string "Wi-Fi Password"
+        default "12345678"
+
+    config WSN_SERVER_SYNC_URL
+        string "FastAPI Server Sync Endpoint URL"
+        default "http://192.168.1.100:8000/api/v1/gateway/sync"
+        help
+            Full HTTP URL of FastAPI POST /api/v1/gateway/sync endpoint.
+
+    config WSN_GATEWAY_API_KEY
+        string "Gateway API Key (X-Gateway-Key header)"
+        default "wsn-zigbee-gw-secret-key-2026"
+        help
+            Must match GATEWAY_API_KEY in server/.env.
+
+    config WSN_GW_SYNC_PERIOD_MS
+        int "Periodic HTTP Sync Interval (ms)"
+        range 1000 60000
+        default 5000
+
+    config WSN_ZB_CHANNEL
+        int "Zigbee Coordinator Primary Channel (11..26)"
+        range 11 26
+        default 25
+        help
+            Channel 25 (2475 MHz) minimizes Wi-Fi 2.4 GHz channel 1/6/11 interference.
+
+    config WSN_ZB_TX_POWER_DBM
+        int "Zigbee Coordinator TX Power (dBm)"
+        range -15 20
+        default 10
+
+    config WSN_BOOT_PERMIT_JOIN_S
+        int "Initial Permit-Join Window on Boot (seconds)"
+        range 0 254
+        default 180
+
+    config WSN_GW_BTN_GPIO
+        int "BOOT Button GPIO on ESP32-C6 DevKit (short=open join 180s, 4s=factory reset)"
+        default 9
+
+endmenu

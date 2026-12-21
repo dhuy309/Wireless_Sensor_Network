@@ -1,0 +1,76 @@
+menu "WSN Sensor Node Configuration (EE4552)"
+
+    config WSN_NODE_ID
+        int "Logical Node ID (1..5)"
+        range 1 32
+        default 1
+        help
+            Unique logical identifier of this sensor node in the WSN:
+              - Node 1, 2: Zigbee Router (Relay + MCP9808 sensor)
+              - Node 3, 4, 5: Zigbee Sleepy End Device (Leaf + MCP9808 sensor)
+
+    config WSN_ZB_CHANNEL
+        int "Primary Zigbee IEEE 802.15.4 Channel (11..26)"
+        range 11 26
+        default 25
+        help
+            Channel 25 (2475 MHz) sits between Wi-Fi channel 11 and the upper ISM band edge,
+            minimizing 2.4 GHz Wi-Fi coexistence interference with the ESP32-C6 Gateway.
+
+    config WSN_ZB_TX_POWER_DBM
+        int "Zigbee Radio TX Power (dBm)"
+        range -15 20
+        default 8
+        help
+            Transmit power in dBm. Lowering to -12..-6 dBm allows benchtop demonstration
+            of 2-hop Relay forwarding inside a single room (Test T3 & T6).
+
+    config WSN_DEFAULT_REPORT_PERIOD_S
+        int "Default Telemetry Report Period (seconds)"
+        range 5 3600
+        default 30
+        help
+            Initial Zigbee reporting period before remote reconfiguration via Gateway/Dashboard.
+
+    config WSN_DEFAULT_SAMPLE_PERIOD_S
+        int "Default MCP9808 Sampling Period (seconds)"
+        range 2 600
+        default 10
+        help
+            Initial MCP9808 temperature sampling interval.
+
+    config WSN_DEFAULT_ALERT_HIGH_C100
+        int "Default High Temperature Alert Threshold (0.01 degC)"
+        range -4000 12500
+        default 3500
+        help
+            3500 corresponds to 35.00 degC.
+
+    config WSN_DEFAULT_ALERT_LOW_C100
+        int "Default Low Temperature Alert Threshold (0.01 degC)"
+        range -4000 12500
+        default 1500
+        help
+            1500 corresponds to 15.00 degC.
+
+    config WSN_MAX_APP_RETRIES
+        int "Max Application-Layer Retries (Truncated BEB)"
+        range 0 6
+        default 3
+        help
+            Maximum application-level retransmissions using Truncated Binary Exponential Backoff
+            when Gateway WSN_CMD_TELEMETRY_ACK is not received within ACK timeout.
+
+    config WSN_ACK_TIMEOUT_MS
+        int "Application ACK Timeout (milliseconds)"
+        range 400 10000
+        default 1800
+
+    config WSN_ALLOW_MOCK_SENSOR
+        bool "Synthesize demo temperature if MCP9808 is disconnected"
+        default n
+        help
+            Enable only when testing bare ESP32-H2 devkits without MCP9808 soldered.
+            Leave disabled (n) on the custom PCB so disconnected sensor raises WSN_FLAG_SENSOR_ERR.
+
+endmenu
