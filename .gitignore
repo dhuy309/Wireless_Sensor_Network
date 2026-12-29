@@ -3,9 +3,9 @@
 __pycache__/
 *.pyc
 .pytest_cache/
-server/.env
-server/data/
-server/*.db
+.env
+**/server/data/
+**/server/*.db
 
 # ESP-IDF build output & downloaded component bundles
 build/
