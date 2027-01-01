@@ -164,3 +164,12 @@ cd .\wsn-zigbee-temp\server
 Script sẽ khởi động uvicorn (dùng `.env`, hiện trỏ tới Aiven PostgreSQL), mở Cloudflare Quick Tunnel và in ra URL dạng `https://<ten>.trycloudflare.com`. Cập nhật `CONFIG_WSN_SERVER_SYNC_URL` trong `gateway/sdkconfig.local.defaults` rồi build/nạp lại gateway.
 
 Lưu ý: URL Quick Tunnel đổi mỗi lần chạy lại cloudflared và chỉ sống khi máy bật/tunnel còn chạy. Cần URL cố định 24/7 thì dùng Blueprint Render ở mục 7.1.
+### 7.5. URL cố định đã triển khai: Render
+
+Server đã được deploy bằng Render Blueprint từ fork `dhuy309/Wireless_Sensor_Network`:
+
+- Dashboard công khai: https://wsn-zigbee-server.onrender.com/
+- Health: https://wsn-zigbee-server.onrender.com/healthz
+- Gateway sync: https://wsn-zigbee-server.onrender.com/api/v1/gateway/sync (header `X-Gateway-Key`)
+
+Firmware gateway đã được cấu hình `CONFIG_WSN_SERVER_SYNC_URL` trỏ về URL trên. Gói Free sẽ ngủ sau 15 phút không có request; gateway poll mỗi ~4-5 giây nên khi gateway bật thì service luôn thức. Lần gọi đầu tiên sau khi ngủ có thể mất ~30-60 giây để khởi động lại.
