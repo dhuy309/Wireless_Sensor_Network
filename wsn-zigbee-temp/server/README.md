@@ -152,3 +152,15 @@ Railway cấp $5 credit miễn phí mỗi tháng (không cần thẻ): tạo pro
 | HTTPS | Tự động | Tự động | Tự cấu hình |
 
 **Lưu ý chung**: chế độ Free dùng đĩa tạm thời (ephemeral), nên mọi dữ liệu phải nằm trong DB (đã xử lý: firmware lưu DB, dữ liệu chính ở PostgreSQL/MySQL) hoặc trên volume trả phí. Siêu thị web bị ngủ khi không có request thì gateway poll sẽ giữ nó thức trong giờ làm việc.
+### 7.4. Chạy ngay bằng Cloudflare Quick Tunnel (không cần tài khoản)
+
+Khi cần một URL HTTPS công khai để gateway ESP32-C6 gọi ngay (ví dụ demo trong lab), chạy script có sẵn:
+
+```powershell
+cd .\wsn-zigbee-temp\server
+.\start_online.ps1 -Restart
+```
+
+Script sẽ khởi động uvicorn (dùng `.env`, hiện trỏ tới Aiven PostgreSQL), mở Cloudflare Quick Tunnel và in ra URL dạng `https://<ten>.trycloudflare.com`. Cập nhật `CONFIG_WSN_SERVER_SYNC_URL` trong `gateway/sdkconfig.local.defaults` rồi build/nạp lại gateway.
+
+Lưu ý: URL Quick Tunnel đổi mỗi lần chạy lại cloudflared và chỉ sống khi máy bật/tunnel còn chạy. Cần URL cố định 24/7 thì dùng Blueprint Render ở mục 7.1.

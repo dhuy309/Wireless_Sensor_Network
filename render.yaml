@@ -1,15 +1,20 @@
 # ============================================================================
 # Render Blueprint — triển khai server WSN Zigbee + Dashboard lên Render
-# Cách dùng: commit file này lên nhánh của repo GitHub -> Render Dashboard ->
-# "New > Blueprint" -> chọn repo -> Render tự tạo Web Service + PostgreSQL.
+# CSDL: dùng Aiven PostgreSQL Free (DATABASE_URL nhập tay khi tạo Blueprint).
+#
+# Cách dùng: đẩy file này lên Meta fork GitHub -> Render Dashboard ->
+# "New > Blueprint" -> chọn repo -> điền các biến có sync:false.
 #
 # LƯU Ý (gói Free):
-#   - PostgreSQL Free của Render hết hạn sau 30 ngày kể từ khi tạo.
 #   - Web Service Free tự "ngủ" sau 15 phút không có request/WebSocket; gateway
 #     poll /api/v1/gateway/sync mỗi 5 giây nên trong lúc gateway hoạt động sẽ
 #     không bị ngủ.
-#   - Đổi GATEWAY_API_KEY ở Dashboard Render cho khớp firmware gateway
-#     (CONFIG_WSN_GATEWAY_API_KEY) và đổi mật khẩu admin/viewer.
+#   - Render Free có đĩa tạm thời, nên firmware OTA được lưu trong DB
+#     (cột firmware_images.data) — đã xử lý trong server.
+#   - GATEWAY_API_KEY phải trùng CONFIG_WSN_GATEWAY_API_KEY của firmware gateway.
+#   - DATABASE_URL lấy từ Aiven PostgreSQL, dạng:
+#     postgresql://avnadmin:<password>@<host>:<port>/defaultdb?sslmode=require
+#   - Nên đổi ADMIN_PASSWORD/VIEWER_PASSWORD khỏi giá trị mặc định.
 # ============================================================================
 services:
   - type: web
@@ -26,11 +31,9 @@ services:
       - key: PYTHON_VERSION
         value: "3.13.4"
       - key: DATABASE_URL
-        fromDatabase:
-          name: wsn-zigbee-db
-          property: connectionString
+        sync: false            # dán URL Aiven (postgresql://...?...sslmode=require)
       - key: GATEWAY_API_KEY
-        sync: false            # nhập giá trị trùng firmware gateway khi tạo Blueprint
+        sync: false            # nhập giá trị trùng firmware gateway
       - key: JWT_SECRET
         generateValue: true
       - key: ADMIN_USER
@@ -47,10 +50,3 @@ services:
         value: "10.0"
       - key: WATCHDOG_ENABLED
         value: "true"
-
-databases:
-  - name: wsn-zigbee-db
-    plan: free
-    region: singapore
-    databaseName: wsn_zigbee
-    user: wsn_user

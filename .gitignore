@@ -25,3 +25,6 @@ build_out.txt
 .vscode/
 .DS_Store
 Thumbs.db
+# Cloudflare tunnel / server runtime logs
+**/server/cloudflared*.log
+**/server/uvicorn.*.log
