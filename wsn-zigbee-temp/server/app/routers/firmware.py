@@ -6,7 +6,7 @@ import zlib
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -51,12 +51,18 @@ async def upload_firmware(
         notes=notes,
         uploaded_by=user.username,
         uploaded_at=now,
+        data=body,
     )
     db.add(img)
     db.flush()
 
-    settings.firmware_dir.mkdir(parents=True, exist_ok=True)
-    image_path(img.id).write_bytes(body)
+    # Vẫn ghi ra đĩa để tương thích ngược với các công cụ/phiên bản cũ,
+    # nhưng dữ liệu chuẩn nằm trong DB (hosting miễn phí có đĩa tạm thời).
+    try:
+        settings.firmware_dir.mkdir(parents=True, exist_ok=True)
+        image_path(img.id).write_bytes(body)
+    except OSError:
+        pass
     db.commit()
     db.refresh(img)
     return firmware_dict(img)
@@ -75,19 +81,28 @@ def list_firmware(
 
 
 @router.get("/{image_id}/download", dependencies=[Depends(gateway_auth)])
-def download_firmware(image_id: int, db: Session = Depends(get_db)) -> FileResponse:
+def download_firmware(image_id: int, db: Session = Depends(get_db)) -> Response:
     img = db.get(FirmwareImage, image_id)
     if img is None:
         raise HTTPException(status_code=404, detail="Không tìm thấy firmware")
+    filename = img.filename or f"firmware-{img.id}.bin"
+    headers = {
+        "X-Firmware-Version": img.version,
+        "X-Firmware-Crc32": f"{img.crc32:08x}",
+    }
+    if img.data is not None:
+        return Response(
+            content=bytes(img.data),
+            media_type="application/octet-stream",
+            headers={**headers, "Content-Disposition": f'attachment; filename="{filename}"'},
+        )
+    # Tương thích ngược: ảnh cũ chỉ có trên đĩa
     path = image_path(img.id)
     if not path.exists():
         raise HTTPException(status_code=410, detail="File firmware đã bị xoá khỏi server")
     return FileResponse(
         path,
         media_type="application/octet-stream",
-        filename=img.filename or f"firmware-{img.id}.bin",
-        headers={
-            "X-Firmware-Version": img.version,
-            "X-Firmware-Crc32": f"{img.crc32:08x}",
-        },
+        filename=filename,
+        headers=headers,
     )

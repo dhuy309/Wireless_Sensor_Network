@@ -1,0 +1,56 @@
+# ============================================================================
+# Render Blueprint — triển khai server WSN Zigbee + Dashboard lên Render
+# Cách dùng: commit file này lên nhánh của repo GitHub -> Render Dashboard ->
+# "New > Blueprint" -> chọn repo -> Render tự tạo Web Service + PostgreSQL.
+#
+# LƯU Ý (gói Free):
+#   - PostgreSQL Free của Render hết hạn sau 30 ngày kể từ khi tạo.
+#   - Web Service Free tự "ngủ" sau 15 phút không có request/WebSocket; gateway
+#     poll /api/v1/gateway/sync mỗi 5 giây nên trong lúc gateway hoạt động sẽ
+#     không bị ngủ.
+#   - Đổi GATEWAY_API_KEY ở Dashboard Render cho khớp firmware gateway
+#     (CONFIG_WSN_GATEWAY_API_KEY) và đổi mật khẩu admin/viewer.
+# ============================================================================
+services:
+  - type: web
+    name: wsn-zigbee-server
+    runtime: python
+    plan: free
+    region: singapore
+    rootDir: wsn-zigbee-temp/server
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /healthz
+    autoDeployTrigger: commit
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.4"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: wsn-zigbee-db
+          property: connectionString
+      - key: GATEWAY_API_KEY
+        sync: false            # nhập giá trị trùng firmware gateway khi tạo Blueprint
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_USER
+        value: admin
+      - key: ADMIN_PASSWORD
+        sync: false            # nên đổi khỏi "admin123"
+      - key: VIEWER_USER
+        value: viewer
+      - key: VIEWER_PASSWORD
+        sync: false
+      - key: DEFAULT_HIGH_C
+        value: "35.0"
+      - key: DEFAULT_LOW_C
+        value: "10.0"
+      - key: WATCHDOG_ENABLED
+        value: "true"
+
+databases:
+  - name: wsn-zigbee-db
+    plan: free
+    region: singapore
+    databaseName: wsn_zigbee
+    user: wsn_user

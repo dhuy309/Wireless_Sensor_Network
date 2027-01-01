@@ -8,6 +8,32 @@ from fastapi.testclient import TestClient
 FW_BYTES = bytes([0xE9]) + bytes(range(256)) * 6  # >1 KiB, giống header ảnh ESP32
 
 
+def test_firmware_bytes_survive_missing_disk_file(
+    client: TestClient, admin_headers: dict[str, str], gw_headers: dict[str, str],
+    tmp_path, monkeypatch,
+):
+    """Hosting miễn phí có đĩa tạm thời: firmware phải nằm trong DB để tải lại được."""
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "firmware_dir", tmp_path / "fw")
+    up = client.post(
+        "/api/v1/firmware?version=9.9.9&filename=node-9.9.9.bin",
+        content=FW_BYTES,
+        headers=admin_headers,
+    )
+    assert up.status_code == 201, up.text
+    image_id = up.json()["id"]
+
+    # Giả lập mất toàn bộ đĩa tạm (spin-down/redeploy)
+    import shutil
+
+    shutil.rmtree(tmp_path / "fw", ignore_errors=True)
+
+    dl = client.get(f"/api/v1/firmware/{image_id}/download", headers=gw_headers)
+    assert dl.status_code == 200
+    assert dl.content == FW_BYTES
+
+
 def _sync(client: TestClient, gw_headers: dict[str, str], **extra) -> dict:
     payload = {
         "gw_id": "GW-OTA-TEST",

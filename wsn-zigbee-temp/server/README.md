@@ -106,3 +106,49 @@ Bộ test sử dụng SQLite cô lập nên không ảnh hưởng dữ liệu My
 ```powershell
 .\.venv\Scripts\pytest.exe -v
 ```
+
+---
+
+## 7. Triển khai Online (Render / Aiven / Railway)
+
+Server chạy hoàn toàn bằng Docker-less Python (uvicorn) nên triển khai được miễn phí. Firmware gateway đã hỗ trợ HTTPS (crt bundle `esp_crt_bundle_attach`), nên chỉ cần đặt URL server dạng `https://<domain>/api/v1/gateway/sync` trong menuconfig gateway.
+
+### 7.1. Phương án khuyến nghị: App ở Render Free + CSDL PostgreSQL ở Aiven Free
+
+Dùng `render.yaml` có sẵn ở thư mục gốc repo. Kiến trúc gọn nhất:
+
+| Thành phần | Nơi chạy | Chi phí | Lưu ý |
+|---|---|---|---|
+| Web + Dashboard (FastAPI) | Render Web Service (free, Singapore) | $0 | Ngủ sau 15 phút không có request, tự thức ~1 phút; gateway poll 5 giây nên trong lúc chạy sẽ không ngủ |
+| CSDL PostgreSQL | Aiven PostgreSQL Free (1 VM, 1GB) | $0 | Bền vững, không hết hạn 30 ngày; mật khẩu truy cập dùng ở biến `DATABASE_URL` |
+| Firmware OTA | Lưu trong cột `firmware_images.data` (LONGBLOB) | — | Render Free có đĩa tạm thời, ảnh firmware mất khi redeploy/spin-down nên server đã lưu bản sao trong DB |
+
+Các bước:
+
+1. **Tạo database Aiven Free**: tạo project → tạo PostgreSQL service (plan Free) → copy URI dạng `postgresql://user:password@host:port/dbname`. Server tự đổi sang driver `psycopg` và tự thêm `sslmode=require`.
+2. **Tạo service Render từ Blueprint**: repo phải nằm trên GitHub (cá nhân/ nhóm). Render Dashboard → New → Blueprint → chọn repo → Render đọc `render.yaml`, tạo web service `wsn-zigbee-server` (thư mục `wsn-zigbee-temp/server`) và database `wsn-zigbee-db`.
+3. **Nhập biến môi trường khi tạo Blueprint**:
+   - `GATEWAY_API_KEY`: phải trùng `CONFIG_WSN_GATEWAY_API_KEY` trong firmware gateway.
+   - `ADMIN_PASSWORD`, `VIEWER_PASSWORD`: đổi khỏi mặc định.
+   - `DATABASE_URL`: nếu dùng DB riêng của Render (free chỉ sống 30 ngày) thì để mặc định; nếu dùng Aiven thì dán URI Aiven vào đây (thì có thể xoá block `databases:` trong `render.yaml` hoặc xoá database tạo kèm).
+4. **Sau khi deploy**: lấy domain `https://<ten>.onrender.com`; kiểm tra `https://<ten>.onrender.com/healthz` và mở dashboard.
+5. **Cấu hình gateway** (menuconfig hoặc `gateway/sdkconfig.local.defaults`):
+   - URL: `https://<ten>.onrender.com/api/v1/gateway/sync`
+   - API key: trùng `GATEWAY_API_KEY`
+   - Chỉ dùng cổng HTTPS 443; certificate đã xác thực bằng crt bundle của ESP-IDF.
+6. **Nạp firmware OTA**: Dashboard → Firmware → upload file `.bin` → chọn node → Start OTA. Ảnh firmware lưu trong DB nên không sợ mất khi Render khởi động lại.
+
+### 7.2. Phương án dùng chung 1 nền tảng: Railway Free
+
+Railway cấp $5 credit miễn phí mỗi tháng (không cần thẻ): tạo project → Deploy from GitHub repo → Root Directory `wsn-zigbee-temp/server`, Start Command `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, thêm biến môi trường như trên. Có thể thêm database PostgreSQL/MySQL ngay trong project. Lưu ý Railway cũng dùng đĩa tạm thời — firmware đã lưu trong DB nên chạy được; credit hết thì hibernate.
+
+### 7.3. So sánh nhanh
+
+| Tiêu chí | Render + Aiven | Railway | VPS (nếu có ngân sách) |
+|---|---|---|---|
+| Miễn phí | Có (giới hạn như bảng trên) | $5 credit/tháng | Không |
+| CSDL bền | Aiven free lâu dài | Credit giới hạn dung lượng | Ổ đĩa cứng thật |
+| Trải nghiệm đơn giản | render.yaml có sẵn | Deploy ít cấu hình | Tự cài systemd/nginx |
+| HTTPS | Tự động | Tự động | Tự cấu hình |
+
+**Lưu ý chung**: chế độ Free dùng đĩa tạm thời (ephemeral), nên mọi dữ liệu phải nằm trong DB (đã xử lý: firmware lưu DB, dữ liệu chính ở PostgreSQL/MySQL) hoặc trên volume trả phí. Siêu thị web bị ngủ khi không có request thì gateway poll sẽ giữ nó thức trong giờ làm việc.

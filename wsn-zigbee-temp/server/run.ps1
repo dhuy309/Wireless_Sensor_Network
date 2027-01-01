@@ -32,4 +32,6 @@ if ($Reload) {
 }
 
 Write-Host "[START] WSN Zigbee Server tai http://127.0.0.1:$Port" -ForegroundColor Green
+# uvicorn in log ra stderr; PowerShell 5.1 voi ErrorActionPreference Stop se coi do la loi va dung server.
+$ErrorActionPreference = "Continue"
 & $VenvPython @UvicornArgs

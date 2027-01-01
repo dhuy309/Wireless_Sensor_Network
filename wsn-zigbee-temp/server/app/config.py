@@ -66,6 +66,12 @@ class Settings:
         # OTA firmware storage (raw .bin files uploaded from the dashboard)
         self.firmware_dir = Path(_str("FIRMWARE_DIR", str(BASE_DIR / "data" / "firmware")))
         self.firmware_max_bytes = _int("FIRMWARE_MAX_BYTES", 1024 * 1024)
+        # Cấu hình HTTPS cho MySQL từ xa (Aiven/TiDB/RDS...). Để trống khi chạy local
+        # hoặc dùng DATABASE_URL có sẵn ?ssl_ca=...
+        #   DATABASE_SSL=true  -> bật SSL, không xác thực CA (tương đương PREFERRED)
+        #   DATABASE_SSL_CA=/path/to/ca.pem -> bật SSL và xác thực CA
+        self.database_ssl = _bool("DATABASE_SSL", False)
+        self.database_ssl_ca = _str("DATABASE_SSL_CA", "")
 
 
 settings = Settings()

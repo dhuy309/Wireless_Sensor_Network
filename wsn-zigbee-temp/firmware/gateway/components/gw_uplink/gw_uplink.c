@@ -3,6 +3,7 @@
 #include <string.h>
 #include "cJSON.h"
 #include "esp_http_client.h"
+#include "esp_crt_bundle.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -24,8 +25,10 @@ static const char *TAG = "gw_uplink";
 
 static gw_uplink_cfg_t s_cfg;
 static char s_gw_id[32];
-static char s_sync_url[160];
-static char s_api_key[96];
+/* HTTPS URL (Render/Koyeb) + query string có thể dài hơn HTTP LAN; tăng đệm
+ * để không bị cắt cụt URL/khóa khi triển khai server online. */
+static char s_sync_url[256];
+static char s_api_key[128];
 
 typedef struct {
     char  *buf;
@@ -219,6 +222,7 @@ static void perform_sync_once(void)
         .url = s_sync_url,
         .method = HTTP_METHOD_POST,
         .timeout_ms = 5000,
+        .crt_bundle_attach = esp_crt_bundle_attach,
         .event_handler = http_event_cb,
         .user_data = &rx_ctx,
     };

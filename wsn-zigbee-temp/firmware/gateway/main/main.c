@@ -99,7 +99,7 @@ void app_main(void)
                                 (uint8_t)CONFIG_WSN_BOOT_PERMIT_JOIN_S));
 
     /* 3) Start OTA worker (downloads firmware from server, streams to nodes) */
-    static char s_server_base[192];
+    static char s_server_base[256];
     derive_server_base(CONFIG_WSN_SERVER_SYNC_URL, s_server_base, sizeof(s_server_base));
     gw_ota_cfg_t ocfg = {
         .server_base_url = s_server_base,

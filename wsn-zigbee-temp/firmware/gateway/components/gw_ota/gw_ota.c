@@ -6,6 +6,7 @@
 
 #include "esp_check.h"
 #include "esp_http_client.h"
+#include "esp_crt_bundle.h"
 #include "esp_log.h"
 #include "esp_partition.h"
 #include "esp_timer.h"
@@ -184,6 +185,7 @@ static esp_err_t download_image(uint32_t image_id, uint32_t expect_size,
         .url = url,
         .timeout_ms = OTA_HTTP_TIMEOUT_MS,
         .keep_alive_enable = false,
+        .crt_bundle_attach = esp_crt_bundle_attach,
     };
     esp_http_client_handle_t client = esp_http_client_init(&cfg);
     if (!client) {

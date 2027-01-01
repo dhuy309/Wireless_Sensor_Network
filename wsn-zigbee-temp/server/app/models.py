@@ -13,6 +13,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     SmallInteger,
     String,
     UniqueConstraint,
@@ -230,6 +231,12 @@ class FirmwareImage(Base):
     notes: Mapped[str] = mapped_column(String(255), default="", nullable=False)
     uploaded_by: Mapped[Optional[str]] = mapped_column(String(64))
     uploaded_at: Mapped[datetime] = mapped_column(DT3, nullable=False)
+    # Raw .bin bytes stored in the database so firmware survives ephemeral hosting
+    # disks (Render free spins down/redeploys) and is visible from any instance.
+    # NULL for legacy rows written before this column existed (file on disk only).
+    data: Mapped[Optional[bytes]] = mapped_column(
+        LargeBinary().with_variant(mysql.LONGBLOB(), "mysql"), nullable=True, deferred=True
+    )
 
 
 Index("ix_firmware_version", FirmwareImage.version)

@@ -38,6 +38,21 @@ CREATE TABLE IF NOT EXISTS events (
 	INDEX ix_events_ts (ts)
 ) ENGINE=InnoDB CHARSET=utf8mb4 COLLATE utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS firmware_images (
+	id BIGINT NOT NULL AUTO_INCREMENT, 
+	version VARCHAR(32) NOT NULL, 
+	filename VARCHAR(128) NOT NULL, 
+	size_bytes BIGINT NOT NULL, 
+	crc32 BIGINT NOT NULL, 
+	sha256 VARCHAR(64) NOT NULL, 
+	notes VARCHAR(255) NOT NULL, 
+	uploaded_by VARCHAR(64), 
+	uploaded_at DATETIME(3) NOT NULL, 
+	data LONGBLOB, 
+	PRIMARY KEY (id), 
+	INDEX ix_firmware_version (version)
+) ENGINE=InnoDB CHARSET=utf8mb4 COLLATE utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS gateways (
 	id INTEGER NOT NULL AUTO_INCREMENT, 
 	gw_id VARCHAR(64) NOT NULL, 
@@ -138,6 +153,25 @@ CREATE TABLE IF NOT EXISTS alerts (
 	FOREIGN KEY(node_id) REFERENCES nodes (node_id) ON DELETE CASCADE, 
 	INDEX ix_alerts_node_type_state (node_id, type, state), 
 	INDEX ix_alerts_state_id (state, id DESC)
+) ENGINE=InnoDB CHARSET=utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS ota_jobs (
+	id BIGINT NOT NULL AUTO_INCREMENT, 
+	image_id INTEGER NOT NULL, 
+	node_id INTEGER NOT NULL, 
+	command_id BIGINT, 
+	state VARCHAR(16) NOT NULL, 
+	progress_bytes BIGINT NOT NULL, 
+	total_bytes BIGINT NOT NULL, 
+	detail VARCHAR(255) NOT NULL, 
+	created_at DATETIME(3) NOT NULL, 
+	updated_at DATETIME(3) NOT NULL, 
+	finished_at DATETIME(3), 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(image_id) REFERENCES firmware_images (id) ON DELETE RESTRICT, 
+	FOREIGN KEY(node_id) REFERENCES nodes (node_id) ON DELETE CASCADE, 
+	INDEX ix_ota_jobs_node_state (node_id, state), 
+	INDEX ix_ota_jobs_state_id (state, id DESC)
 ) ENGINE=InnoDB CHARSET=utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS readings (
